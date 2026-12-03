@@ -29,6 +29,15 @@ const choiceSelector = 'form[data-choice-key]';
 const labelSelector = 'input[name="choicelabel"]';
 
 /**
+ * Check the browser and motion preference before animating.
+ *
+ * @param {HTMLElement} element Element to animate.
+ * @return {boolean} Whether animation is available and preferred.
+ */
+const shouldAnimate = (element) => typeof element.animate === 'function'
+    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
  * Enable Save when an administrator changes the label.
  *
  * @param {HTMLInputElement} input The choice label.
@@ -78,8 +87,7 @@ const animateRows = (list, previous, change) => {
  * @param {HTMLInputElement} addInput Focus fallback when the last row disappears.
  */
 const updateList = (list, html, change, addInput) => {
-    const motion = typeof list.animate === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const previous = motion ? getRowPositions(list) : null;
+    const previous = shouldAnimate(list) ? getRowPositions(list) : null;
     const focused = document.activeElement;
     const focusedForm = list.contains(focused) ? focused.closest(choiceSelector) : null;
     const row = focusedForm?.closest('li');
@@ -125,6 +133,8 @@ export const init = () => {
 
     const list = root.querySelector('[data-referral-list]');
     const status = root.querySelector('[data-referral-status]');
+    const feedback = status.querySelector('[data-referral-feedback]');
+    const message = status.querySelector('[data-referral-status-message]');
     const addInput = root.querySelector('#auth-emailfirst-new-choice');
     let saving = false;
 
@@ -154,8 +164,8 @@ export const init = () => {
         };
         saving = true;
         list.setAttribute('aria-busy', 'true');
-        status.textContent = '';
-        status.classList.remove('text-danger', 'text-success');
+        feedback.hidden = true;
+        message.textContent = '';
 
         try {
             const [request] = call([{methodname: 'auth_emailfirst_update_referral_choice', args: change}]);
@@ -164,11 +174,17 @@ export const init = () => {
             if (action === 'add' && addInput.value === change.label) {
                 addInput.value = '';
             }
-            status.classList.add('text-success');
-            status.textContent = root.dataset.successMessage;
+            feedback.dataset.state = 'saved';
+            feedback.hidden = false;
+            message.textContent = root.dataset.successMessage;
+            if (shouldAnimate(feedback)) {
+                feedback.animate([{opacity: 0.45, transform: 'translateY(-4px)'}, {opacity: 1, transform: 'translateY(0)'}],
+                    {duration: 220, easing: 'ease-out'});
+            }
         } catch (error) {
-            status.classList.add('text-danger');
-            status.textContent = error?.message || root.dataset.errorMessage;
+            feedback.dataset.state = 'error';
+            feedback.hidden = false;
+            message.textContent = error?.message || root.dataset.errorMessage;
         } finally {
             saving = false;
             list.removeAttribute('aria-busy');

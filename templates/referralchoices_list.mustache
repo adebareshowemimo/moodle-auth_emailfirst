@@ -112,10 +112,17 @@
                     </button>
                     {{^protected}}
                         <details class="auth-emailfirst-referral-delete">
-                            <summary class="btn btn-sm btn-outline-danger">{{#str}} referralchoices_delete, auth_emailfirst {{/str}}</summary>
+                            <summary>
+                                <span class="btn btn-sm btn-outline-danger auth-emailfirst-referral-delete-trigger">
+                                    {{#str}} referralchoices_delete, auth_emailfirst {{/str}}
+                                </span>
+                                <span class="btn btn-sm btn-outline-secondary auth-emailfirst-referral-delete-cancel">
+                                    {{#str}} referralchoices_canceldelete, auth_emailfirst {{/str}}
+                                </span>
+                            </summary>
                             <p class="small mt-2 mb-1">{{#str}} referralchoices_deleteconfirm, auth_emailfirst {{/str}}</p>
                             <button type="submit" name="action" value="delete" class="btn btn-sm btn-danger">
-                                {{#str}} referralchoices_delete, auth_emailfirst {{/str}}
+                                {{#str}} referralchoices_confirmdelete, auth_emailfirst {{/str}}
                             </button>
                         </details>
                     {{/protected}}

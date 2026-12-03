@@ -1,4 +1,11 @@
-# Email First Authentication v1.3.9
+# Email First Authentication v1.3.10
+
+- Give permanent deletion a **Confirm delete** button and a **Cancel delete** control.
+- Show an animated **Changes saved** confirmation after successful updates, with reduced-motion support.
+- Add spacing around **New referral choice** and a plus icon beside **Add choice**.
+- Moodle plugin build `2026120304`.
+
+## v1.3.9
 
 - Update the referral manager in place with Moodle AJAX and compact Bootstrap Icons. Show validation feedback without losing unsaved edits in other rows.
 - Protect the Other choice from renaming, reordering, removal, and deletion in the manager. Preserve its required explanation field on signup.

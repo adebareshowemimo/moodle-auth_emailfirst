@@ -44,11 +44,19 @@
         <label for="auth-emailfirst-new-choice">{{#str}} referralchoices_newlabel, auth_emailfirst {{/str}}</label>
         <div class="input-group">
             <input id="auth-emailfirst-new-choice" name="choicelabel" class="form-control" type="text" required>
-            <button type="submit" class="btn btn-primary">{{#str}} referralchoices_add, auth_emailfirst {{/str}}</button>
+            <button type="submit" class="btn btn-primary auth-emailfirst-referral-add-button">
+                <span aria-hidden="true">{{#pix}} t/add, core {{/pix}}</span>
+                {{#str}} referralchoices_add, auth_emailfirst {{/str}}
+            </button>
         </div>
     </form>
 
-    <div class="auth-emailfirst-referral-status small my-1" role="status" data-referral-status></div>
+    <div class="auth-emailfirst-referral-status small" role="status" data-referral-status>
+        <span class="auth-emailfirst-referral-feedback" data-referral-feedback hidden>
+            <span class="auth-emailfirst-referral-feedback-icon" aria-hidden="true">{{#pix}} i/valid, core {{/pix}}</span>
+            <span data-referral-status-message></span>
+        </span>
+    </div>
     <div data-referral-list>
         {{> auth_emailfirst/referralchoices_list }}
     </div>

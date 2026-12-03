@@ -1,6 +1,6 @@
 # Email First Authentication
 
-Current release: **v1.3.9**
+Current release: **v1.3.10**
 
 Email First provides Starter U's branded login and registration pages, with optional navigation buttons for signed-out visitors.
 
@@ -10,4 +10,4 @@ The first registration screen collects age, industry, and the entrepreneurship m
 
 The account signup form asks how the learner heard about Starter U. Open **Manage referral choices** in Email First settings to add, rename, reorder, remove, or restore choices without reloading the page. Protecting Other in the manager preserves its required explanation field on signup. You can permanently delete removed choices with no responses. The referral survey report retains the sources and explanations from past responses.
 
-Install or update the plugin by uploading the `emailfirst-v1.3.9.zip` archive through Moodle's plugin installer, then complete Moodle's upgrade process.
+Install or update the plugin by uploading the `emailfirst-v1.3.10.zip` archive through Moodle's plugin installer, then complete Moodle's upgrade process.
