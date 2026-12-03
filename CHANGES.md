@@ -1,4 +1,15 @@
-# Email First Authentication v1.3.5
+# Email First Authentication v1.3.7
+
+- Add an **Additional referral options** setting so Moodle administrators can add one signup choice per line.
+- Keep previously submitted choices readable in the referral report and privacy exports after an option is removed.
+- Moodle plugin build `2026120300`.
+
+## v1.3.6
+
+- Show **Apply Now** on the first registration form using a dedicated Email First language string.
+- Moodle plugin build: `2026112800`.
+
+## v1.3.5
 
 - Keep the account registration form and login card within the mobile viewport, with consistent side padding.
 - Allow form controls and long instructions to shrink and wrap without clipping.

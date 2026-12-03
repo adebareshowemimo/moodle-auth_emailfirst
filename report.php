@@ -150,6 +150,15 @@ if (!$table->is_downloading()) {
        GROUP BY s.referral_source
        ORDER BY cnt DESC"
     );
+    foreach ($sourcebreakdown as $source) {
+        $key = $source->referral_source;
+        if (!isset($referrallabels[$key])) {
+            $label = \auth_emailfirst\local\referral_options::additional_label($key);
+            if ($label !== null) {
+                $referrallabels[$key] = $label;
+            }
+        }
+    }
 
     echo '<div class="card mb-4"><div class="card-body">';
     echo '<div class="d-flex flex-wrap align-items-center gap-3">';
@@ -243,7 +252,9 @@ if (!$table->is_downloading()) {
 
 foreach ($records as $record) {
     $sourcekey = $record->referral_source;
-    $sourcelabel = $referrallabels[$sourcekey] ?? $sourcekey;
+    $sourcelabel = $referrallabels[$sourcekey]
+        ?? \auth_emailfirst\local\referral_options::additional_label($sourcekey)
+        ?? $sourcekey;
 
     $row = [
         fullname($record),

@@ -24,6 +24,7 @@
 
 namespace auth_emailfirst\privacy;
 
+use auth_emailfirst\local\referral_options;
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
@@ -136,8 +137,9 @@ class provider implements
         $record = $DB->get_record('auth_emailfirst_survey', ['userid' => $userid]);
 
         if ($record) {
+            $source = $record->referral_source;
             $data = (object) [
-                'referral_source' => $record->referral_source,
+                'referral_source' => referral_options::additional_label($source) ?? $source,
                 'referral_other' => $record->referral_other,
                 'timecreated' => \core_privacy\local\request\transform::datetime($record->timecreated),
             ];

@@ -277,6 +277,13 @@ if ($ADMIN->fulltree) {
         get_string('showreferralsurvey_desc', 'auth_emailfirst'),
         1
     ));
+    $settings->add(new admin_setting_configtextarea(
+        'auth_emailfirst/additionalreferraloptions',
+        get_string('additionalreferraloptions', 'auth_emailfirst'),
+        get_string('additionalreferraloptions_desc', 'auth_emailfirst'),
+        '',
+        PARAM_TEXT
+    ));
 
     // Enable multi-step signup wizard.
     $settings->add(new admin_setting_configcheckbox(

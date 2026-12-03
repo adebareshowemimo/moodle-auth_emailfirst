@@ -24,6 +24,9 @@ namespace auth_emailfirst\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class referral_options {
+    /** @var string Prefix for choices entered in the plugin settings. */
+    private const ADDITIONAL_KEY_PREFIX = 'emailfirst_additional_';
+
     /** @var string[] Original choice keys, including the catch-all last. */
     private const DEFAULT_KEYS = [
         'search_engine', 'social_media', 'friend_family', 'colleague', 'online_ad',
@@ -45,27 +48,72 @@ final class referral_options {
     public static function choices(bool $enabledonly = true): array {
         global $DB;
 
+        $choices = [];
+        $enabledchoices = [];
         if ($DB->get_manager()->table_exists('auth_emailfirst_referral')) {
             $records = $DB->get_records(
                 'auth_emailfirst_referral',
                 $enabledonly ? ['enabled' => 1] : null,
                 'sortorder ASC, id ASC'
             );
-            $choices = [];
             foreach ($records as $record) {
                 $choices[$record->optionkey] = format_string(
                     $record->label,
                     true,
                     ['context' => \context_system::instance()]
                 );
+                if ($record->enabled) {
+                    $enabledchoices[] = $choices[$record->optionkey];
+                }
             }
-            return $choices;
+        } else {
+            foreach (self::DEFAULT_KEYS as $key) {
+                $choices[$key] = get_string('referral_' . $key, 'auth_emailfirst');
+            }
+            $enabledchoices = $choices;
         }
 
-        $choices = [];
-        foreach (self::DEFAULT_KEYS as $key) {
-            $choices[$key] = get_string('referral_' . $key, 'auth_emailfirst');
+        $configured = (string) get_config('auth_emailfirst', 'additionalreferraloptions');
+        if (trim($configured) === '') {
+            return $choices;
         }
-        return $choices;
+        $additional = [];
+        $seen = array_fill_keys(array_map([\core_text::class, 'strtolower'], $enabledchoices), true);
+        foreach (preg_split('/\r\n|\r|\n/', $configured) as $line) {
+            $label = trim($line);
+            $normalized = \core_text::strtolower($label);
+            $key = self::ADDITIONAL_KEY_PREFIX . bin2hex($label);
+            if ($label === '' || isset($seen[$normalized]) || isset($choices[$key])) {
+                continue;
+            }
+            $additional[$key] = $label;
+            $seen[$normalized] = true;
+        }
+
+        $otherposition = array_search('other', array_keys($choices), true);
+        if ($otherposition === false) {
+            return $choices + $additional;
+        }
+        return array_slice($choices, 0, $otherposition, true) + $additional
+            + array_slice($choices, $otherposition, null, true);
+    }
+
+    /**
+     * Recover the saved label even after an administrator removes the option.
+     *
+     * @param string $key Stored referral source.
+     * @return string|null Label for a configured option, or null for other source keys.
+     */
+    public static function additional_label(string $key): ?string {
+        $prefixlength = strlen(self::ADDITIONAL_KEY_PREFIX);
+        $encoded = substr($key, $prefixlength);
+        if (
+            strncmp($key, self::ADDITIONAL_KEY_PREFIX, $prefixlength) !== 0
+            || !ctype_xdigit($encoded)
+            || strlen($encoded) % 2 !== 0
+        ) {
+            return null;
+        }
+        return hex2bin($encoded);
     }
 }
