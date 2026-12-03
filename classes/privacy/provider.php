@@ -138,8 +138,9 @@ class provider implements
 
         if ($record) {
             $source = $record->referral_source;
+            $label = referral_options::choices(false)[$source] ?? referral_options::additional_label($source) ?? $source;
             $data = (object) [
-                'referral_source' => referral_options::additional_label($source) ?? $source,
+                'referral_source' => $label,
                 'referral_other' => $record->referral_other,
                 'timecreated' => \core_privacy\local\request\transform::datetime($record->timecreated),
             ];

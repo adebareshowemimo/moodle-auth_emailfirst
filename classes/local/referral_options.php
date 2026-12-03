@@ -27,6 +27,9 @@ final class referral_options {
     /** @var string Prefix for choices entered in the plugin settings. */
     private const ADDITIONAL_KEY_PREFIX = 'emailfirst_additional_';
 
+    /** @var string Config key for the ordered list maintained by administrators. */
+    private const MANAGED_SETTING = 'managedreferraloptions';
+
     /** @var string[] Original choice keys, including the catch-all last. */
     private const DEFAULT_KEYS = [
         'search_engine', 'social_media', 'friend_family', 'colleague', 'online_ad',
@@ -46,6 +49,145 @@ final class referral_options {
      * @return array<string, string> Choice key to display label.
      */
     public static function choices(bool $enabledonly = true): array {
+        $items = self::managed_items();
+        if ($items === null) {
+            return self::existing_choices($enabledonly);
+        }
+        if ($enabledonly) {
+            $items = array_filter($items, static function (array $item): bool {
+                return $item['enabled'];
+            });
+        }
+        return array_column($items, 'label', 'key');
+    }
+
+    /**
+     * Read the ordered list, initializing it from existing choices for the first edit.
+     *
+     * @param bool $fresh Bypass the application config cache for a write under the manager lock.
+     * @return array[] Choices, including removed choices used by past responses.
+     */
+    public static function items(bool $fresh = false): array {
+        $items = self::managed_items($fresh);
+        if ($items !== null) {
+            return $items;
+        }
+
+        $items = [];
+        $enabled = self::existing_choices(true);
+        foreach ($enabled + self::existing_choices(false) as $key => $label) {
+            $items[] = ['key' => (string) $key, 'label' => $label, 'enabled' => isset($enabled[$key])];
+        }
+        return $items;
+    }
+
+    /**
+     * Apply one edit to the current list, keeping source keys stable for reporting.
+     *
+     * @param string $action Action requested on the management page.
+     * @param string $key Existing referral key, if applicable.
+     * @param string $label New label when adding or renaming a choice.
+     */
+    public static function apply_change(string $action, string $key, string $label): void {
+        $lock = \core\lock\lock_config::get_lock_factory('auth_emailfirst_referral')->get_lock('choices', 5);
+        if (!$lock) {
+            throw new \moodle_exception('referralchoices_busy', 'auth_emailfirst');
+        }
+
+        try {
+            $items = self::items(true);
+            $index = array_search($key, array_column($items, 'key'), true);
+            if ($action !== 'add' && $index === false) {
+                throw new \moodle_exception('referralchoices_missing', 'auth_emailfirst');
+            }
+
+            switch ($action) {
+                case 'add':
+                    $label = self::validate_label($items, $label, '');
+                    $key = 'emailfirst_managed_' . bin2hex(random_bytes(12));
+                    $other = array_search('other', array_column($items, 'key'), true);
+                    $position = ($other !== false && $items[$other]['enabled']) ? $other : count($items);
+                    array_splice($items, $position, 0, [['key' => $key, 'label' => $label, 'enabled' => true]]);
+                    break;
+                case 'edit':
+                    $items[$index]['label'] = self::validate_label($items, $label, $key);
+                    break;
+                case 'remove':
+                    $items[$index]['enabled'] = false;
+                    break;
+                case 'restore':
+                    self::validate_label($items, $items[$index]['label'], $key);
+                    $items[$index]['enabled'] = true;
+                    break;
+                case 'up':
+                case 'down':
+                    $positions = array_keys(array_filter($items, static function (array $item): bool {
+                        return $item['enabled'];
+                    }));
+                    $position = array_search($index, $positions, true);
+                    if ($position === false) {
+                        return;
+                    }
+                    $neighbor = $positions[$position + ($action === 'up' ? -1 : 1)] ?? null;
+                    if ($neighbor === null) {
+                        return;
+                    }
+                    [$items[$index], $items[$neighbor]] = [$items[$neighbor], $items[$index]];
+                    break;
+                default:
+                    throw new \invalid_parameter_exception('Unknown referral choice action');
+            }
+
+            set_config(self::MANAGED_SETTING, json_encode($items, JSON_THROW_ON_ERROR), 'auth_emailfirst');
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Validate a new or edited label against the enabled choices.
+     *
+     * @param array[] $items Current choices.
+     * @param string $label Label submitted by the administrator.
+     * @param string $key Current key to exclude when editing or restoring.
+     * @return string Trimmed and validated label.
+     */
+    private static function validate_label(array $items, string $label, string $key): string {
+        $label = trim($label);
+        if ($label === '') {
+            throw new \moodle_exception('referralchoices_labelrequired', 'auth_emailfirst');
+        }
+        $normalized = \core_text::strtolower($label);
+        foreach ($items as $item) {
+            if ($item['enabled'] && $item['key'] !== $key && \core_text::strtolower($item['label']) === $normalized) {
+                throw new \moodle_exception('referralchoices_duplicate', 'auth_emailfirst');
+            }
+        }
+        return $label;
+    }
+
+    /**
+     * Read the saved list, distinguishing an untouched site from an intentionally empty dropdown.
+     *
+     * @param bool $fresh Read from the database while holding the manager lock.
+     * @return array[]|null Saved choices, or null until the first change.
+     */
+    private static function managed_items(bool $fresh = false): ?array {
+        global $DB;
+
+        $params = ['plugin' => 'auth_emailfirst', 'name' => self::MANAGED_SETTING];
+        $value = $fresh ? $DB->get_field('config_plugins', 'value', $params)
+            : get_config('auth_emailfirst', self::MANAGED_SETTING);
+        return $value === false ? null : json_decode($value, true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Read the built-in or legacy list and additional choices saved before the manager was introduced.
+     *
+     * @param bool $enabledonly Include only choices currently available at signup.
+     * @return array<string, string> Choice key to display label.
+     */
+    private static function existing_choices(bool $enabledonly): array {
         global $DB;
 
         $choices = [];

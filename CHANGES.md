@@ -1,4 +1,11 @@
-# Email First Authentication v1.3.7
+# Email First Authentication v1.3.8
+
+- Manage the complete signup referral dropdown from Email First settings. Add, rename, reorder, remove, and restore choices.
+- Load the site's existing choices, including options added through the previous setting. Keep past referral responses readable after removing a choice.
+- Keep the required explanation field for the Other choice when it is renamed or reordered.
+- Moodle plugin build `2026120301`.
+
+## v1.3.7
 
 - Add an **Additional referral options** setting so Moodle administrators can add one signup choice per line.
 - Keep previously submitted choices readable in the referral report and privacy exports after an option is removed.

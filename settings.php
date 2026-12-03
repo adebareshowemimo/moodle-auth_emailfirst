@@ -24,6 +24,14 @@
 
 defined('MOODLE_INTERNAL') || die;
 
+$ADMIN->add('authsettings', new admin_externalpage(
+    'auth_emailfirst_referralchoices',
+    get_string('referralchoices_manage', 'auth_emailfirst'),
+    new moodle_url('/auth/emailfirst/referralchoices.php'),
+    'moodle/site:config',
+    true
+));
+
 if ($ADMIN->fulltree) {
     // Signup form logo source.
     $logochoices = [
@@ -277,12 +285,14 @@ if ($ADMIN->fulltree) {
         get_string('showreferralsurvey_desc', 'auth_emailfirst'),
         1
     ));
-    $settings->add(new admin_setting_configtextarea(
-        'auth_emailfirst/additionalreferraloptions',
-        get_string('additionalreferraloptions', 'auth_emailfirst'),
-        get_string('additionalreferraloptions_desc', 'auth_emailfirst'),
-        '',
-        PARAM_TEXT
+    $settings->add(new admin_setting_heading(
+        'auth_emailfirst/referralchoices_heading',
+        get_string('referral_source', 'auth_emailfirst'),
+        html_writer::link(
+            new moodle_url('/auth/emailfirst/referralchoices.php'),
+            get_string('referralchoices_manage', 'auth_emailfirst'),
+            ['class' => 'btn btn-secondary']
+        )
     ));
 
     // Enable multi-step signup wizard.
