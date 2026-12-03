@@ -24,6 +24,9 @@ namespace auth_emailfirst\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class referral_options {
+    /** @var string The built-in choice that collects a free-text explanation. */
+    public const OTHER_KEY = 'other';
+
     /** @var string Prefix for choices entered in the plugin settings. */
     private const ADDITIONAL_KEY_PREFIX = 'emailfirst_additional_';
 
@@ -89,6 +92,8 @@ final class referral_options {
      * @param string $label New label when adding or renaming a choice.
      */
     public static function apply_change(string $action, string $key, string $label): void {
+        global $DB;
+
         $lock = \core\lock\lock_config::get_lock_factory('auth_emailfirst_referral')->get_lock('choices', 5);
         if (!$lock) {
             throw new \moodle_exception('referralchoices_busy', 'auth_emailfirst');
@@ -100,12 +105,15 @@ final class referral_options {
             if ($action !== 'add' && $index === false) {
                 throw new \moodle_exception('referralchoices_missing', 'auth_emailfirst');
             }
+            if ($key === self::OTHER_KEY && !in_array($action, ['add', 'restore'], true)) {
+                throw new \moodle_exception('referralchoices_locked', 'auth_emailfirst');
+            }
 
             switch ($action) {
                 case 'add':
                     $label = self::validate_label($items, $label, '');
                     $key = 'emailfirst_managed_' . bin2hex(random_bytes(12));
-                    $other = array_search('other', array_column($items, 'key'), true);
+                    $other = array_search(self::OTHER_KEY, array_column($items, 'key'), true);
                     $position = ($other !== false && $items[$other]['enabled']) ? $other : count($items);
                     array_splice($items, $position, 0, [['key' => $key, 'label' => $label, 'enabled' => true]]);
                     break;
@@ -119,10 +127,26 @@ final class referral_options {
                     self::validate_label($items, $items[$index]['label'], $key);
                     $items[$index]['enabled'] = true;
                     break;
+                case 'delete':
+                    if ($items[$index]['enabled']) {
+                        throw new \moodle_exception('referralchoices_deleteinactive', 'auth_emailfirst');
+                    }
+                    $responselock = self::lock_response($key);
+                    try {
+                        $field = $DB->sql_compare_text('referral_source', strlen($key) + 1);
+                        if ($DB->record_exists_select('auth_emailfirst_survey', "$field = :source", ['source' => $key])) {
+                            throw new \moodle_exception('referralchoices_deleteused', 'auth_emailfirst');
+                        }
+                        array_splice($items, $index, 1);
+                        set_config(self::MANAGED_SETTING, json_encode($items, JSON_THROW_ON_ERROR), 'auth_emailfirst');
+                    } finally {
+                        $responselock->release();
+                    }
+                    return;
                 case 'up':
                 case 'down':
                     $positions = array_keys(array_filter($items, static function (array $item): bool {
-                        return $item['enabled'];
+                        return $item['enabled'] && $item['key'] !== self::OTHER_KEY;
                     }));
                     $position = array_search($index, $positions, true);
                     if ($position === false) {
@@ -142,6 +166,32 @@ final class referral_options {
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Serialize signup response creation with permanent deletion of the same choice.
+     *
+     * @param string $key The referral key.
+     * @return \core\lock\lock Acquired choice lock.
+     */
+    public static function lock_response(string $key): \core\lock\lock {
+        $factory = \core\lock\lock_config::get_lock_factory('auth_emailfirst_referral');
+        $lock = $factory->get_lock('source-' . hash('sha256', $key), 10);
+        if (!$lock) {
+            throw new \moodle_exception('referralchoices_busy', 'auth_emailfirst');
+        }
+        return $lock;
+    }
+
+    /**
+     * Check that a signup response still has a choice to reference under its lock.
+     *
+     * @param string $key The referral key.
+     * @return bool Whether the key can be saved.
+     */
+    public static function has_choice(string $key): bool {
+        $items = self::managed_items(true);
+        return $items === null || in_array($key, array_column($items, 'key'), true);
     }
 
     /**

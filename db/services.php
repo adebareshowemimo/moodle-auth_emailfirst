@@ -32,4 +32,12 @@ $functions = [
         'ajax'          => true,
         'loginrequired' => true,
     ],
+    'auth_emailfirst_update_referral_choice' => [
+        'classname'     => 'auth_emailfirst\external\update_referral_choice',
+        'description'   => 'Update a signup referral choice',
+        'type'          => 'write',
+        'ajax'          => true,
+        'loginrequired' => true,
+        'capabilities'  => 'moodle/site:config',
+    ],
 ];

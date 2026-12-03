@@ -23,6 +23,7 @@
  */
 
 use auth_emailfirst\local\referral_options;
+use auth_emailfirst\output\referral_choices;
 
 require_once('../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
@@ -51,30 +52,11 @@ if (data_submitted()) {
     redirect($url, get_string('changessaved'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
-$active = [];
-$removed = [];
-foreach (referral_options::items() as $item) {
-    if ($item['enabled']) {
-        $item['requiresdetails'] = $item['key'] === 'other';
-        $item['editlabel'] = get_string('referralchoices_editlabel', 'auth_emailfirst', $item['label']);
-        $item['canmoveup'] = !empty($active);
-        $item['canmovedown'] = true;
-        $active[] = $item;
-    } else {
-        $removed[] = $item;
-    }
-}
-if ($active) {
-    $active[count($active) - 1]['canmovedown'] = false;
-}
+$view = new referral_choices();
+$data = $view->export_for_template($OUTPUT);
+$data['settingsurl'] = $settingsurl->out(false);
+$PAGE->requires->js_call_amd('auth_emailfirst/referral_choices', 'init');
 
 echo $OUTPUT->header();
-echo $OUTPUT->render_from_template('auth_emailfirst/referralchoices', [
-    'actionurl' => $url->out(false),
-    'settingsurl' => $settingsurl->out(false),
-    'sesskey' => sesskey(),
-    'active' => $active,
-    'removed' => $removed,
-    'hasremoved' => !empty($removed),
-]);
+echo $OUTPUT->render_from_template('auth_emailfirst/referralchoices', $data);
 echo $OUTPUT->footer();

@@ -40,11 +40,10 @@ final class referral_options_test extends \advanced_testcase {
         $this->assertSame(['Community partner', 'Other'], array_slice(array_values($original), -2));
 
         referral_options::apply_change('edit', $partnerkey, 'Local partner');
-        referral_options::apply_change('edit', 'other', 'Somewhere else');
         $updated = referral_options::choices();
         $this->assertSame(array_keys($original), array_keys($updated));
         $this->assertSame('Local partner', $updated[$partnerkey]);
-        $this->assertSame('Somewhere else', $updated['other']);
+        $this->assertSame('Other', $updated['other']);
 
         referral_options::apply_change('remove', $partnerkey, '');
         $this->assertArrayNotHasKey($partnerkey, referral_options::choices());
@@ -66,12 +65,75 @@ final class referral_options_test extends \advanced_testcase {
         $this->assertIsString($newkey);
         $this->assertSame([$newkey, 'other'], array_keys(array_slice($initial, -2, null, true)));
 
-        referral_options::apply_change('down', $newkey, '');
+        referral_options::apply_change('up', $newkey, '');
         $moved = referral_options::choices();
-        $this->assertSame(['other', $newkey], array_keys(array_slice($moved, -2, null, true)));
+        $this->assertSame($newkey, array_keys(array_slice($moved, -3, 1, true))[0]);
+        $this->assertSame('other', array_key_last($moved));
         $this->assertSame('Library event', $moved[$newkey]);
 
-        referral_options::apply_change('up', $newkey, '');
+        referral_options::apply_change('down', $newkey, '');
         $this->assertSame($initial, referral_options::choices());
+    }
+
+    /**
+     * The special explanation choice remains available and cannot be changed by normal edits.
+     */
+    public function test_other_is_protected(): void {
+        $this->resetAfterTest();
+        $original = referral_options::choices();
+        foreach (['edit', 'remove', 'up', 'down', 'delete'] as $action) {
+            try {
+                referral_options::apply_change($action, 'other', 'Alternate label');
+                $this->fail("The $action action changed the protected referral choice.");
+            } catch (\moodle_exception $e) {
+                $this->assertSame('referralchoices_locked', $e->errorcode);
+            }
+        }
+        $lastmovable = array_keys(array_slice($original, -2, 1, true))[0];
+        referral_options::apply_change('down', $lastmovable, '');
+        $this->assertSame($original, referral_options::choices());
+    }
+
+    /**
+     * A choice eligible for deletion is removed from the saved list, not just hidden from signup.
+     */
+    public function test_delete_unused_choice(): void {
+        $this->resetAfterTest();
+        referral_options::apply_change('add', '', 'Delete this choice');
+        $key = array_search('Delete this choice', referral_options::choices(), true);
+        $this->assertIsString($key);
+        try {
+            referral_options::apply_change('delete', $key, '');
+            $this->fail('An active choice was deleted.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('referralchoices_deleteinactive', $e->errorcode);
+        }
+
+        referral_options::apply_change('remove', $key, '');
+        referral_options::apply_change('delete', $key, '');
+        $this->assertArrayNotHasKey($key, referral_options::choices(false));
+        $this->assertFalse(referral_options::has_choice($key));
+    }
+
+    /**
+     * Removed choices with survey responses must continue to resolve for reporting.
+     */
+    public function test_delete_preserves_referenced_choice(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user();
+        $key = 'search_engine';
+        $DB->insert_record('auth_emailfirst_survey', (object) ['userid' => $user->id, 'referral_source' => $key]);
+        referral_options::apply_change('remove', $key, '');
+
+        try {
+            referral_options::apply_change('delete', $key, '');
+            $this->fail('A choice with a historic response was deleted.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('referralchoices_deleteused', $e->errorcode);
+        }
+        $this->assertTrue(referral_options::has_choice($key));
+        $this->assertArrayNotHasKey($key, referral_options::choices());
+        $this->assertArrayHasKey($key, referral_options::choices(false));
     }
 }

@@ -431,3 +431,64 @@ body#page-auth-emailfirst-verify_age_location #page-wrapper {
         grid-template-columns: 1fr;
     }
 }
+
+/* Referral options in the Email First administration page. */
+.auth-emailfirst-referral-manager {
+    max-width: 64rem;
+}
+
+.auth-emailfirst-referral-add {
+    max-width: 36rem;
+}
+
+.auth-emailfirst-referral-status {
+    min-height: 1.5em;
+}
+
+.auth-emailfirst-referral-manager .auth-emailfirst-referral-item {
+    padding: .5rem .75rem;
+}
+
+.auth-emailfirst-referral-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .5rem .75rem;
+}
+
+.auth-emailfirst-referral-label {
+    flex: 1 1 18rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.auth-emailfirst-referral-actions {
+    display: flex;
+    gap: .375rem;
+}
+
+.auth-emailfirst-referral-manager .auth-emailfirst-referral-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+}
+
+.auth-emailfirst-referral-manager [aria-busy="true"] button {
+    cursor: wait;
+}
+
+.auth-emailfirst-referral-delete > summary {
+    list-style: none;
+}
+
+.auth-emailfirst-referral-delete > summary::-webkit-details-marker {
+    display: none;
+}
+
+.auth-emailfirst-referral-delete[open] {
+    flex-basis: 100%;
+}

@@ -1,4 +1,12 @@
-# Email First Authentication v1.3.8
+# Email First Authentication v1.3.9
+
+- Update the referral manager in place with Moodle AJAX and compact Bootstrap Icons. Show validation feedback without losing unsaved edits in other rows.
+- Protect the Other choice from renaming, reordering, removal, and deletion in the manager. Preserve its required explanation field on signup.
+- Add confirmation for permanent deletion of removed choices with no responses. Retain choices that are needed for past referral reports.
+- Animate changes in the referral list and respect reduced-motion preferences.
+- Moodle plugin build `2026120303`.
+
+## v1.3.8
 
 - Manage the complete signup referral dropdown from Email First settings. Add, rename, reorder, remove, and restore choices.
 - Load the site's existing choices, including options added through the previous setting. Keep past referral responses readable after removing a choice.

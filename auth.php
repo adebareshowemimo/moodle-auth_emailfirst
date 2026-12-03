@@ -326,28 +326,36 @@ class auth_plugin_emailfirst extends auth_plugin_base {
         $requiresadminapproval = !empty($this->config->requireadminapproval);
         $user->suspended = $requiresadminapproval ? 1 : 0;
 
-        $user->id = user_create_user($user, false, false);
+        $source = (string) ($user->referral_source ?? '');
+        $referrallock = $source !== '' ? \auth_emailfirst\local\referral_options::lock_response($source) : null;
+        try {
+            $user->id = user_create_user($user, false, false);
 
-        // Accept site policy at signup time so users are not redirected to the
-        // policy page after registration — regardless of email-verification setting.
-        $policymanager = new \core_privacy\local\sitepolicy\manager();
-        if ($policymanager->is_defined()) {
-            $DB->set_field('user', 'policyagreed', 1, ['id' => $user->id]);
-        }
+            // Accept site policy at signup time so users are not redirected to the
+            // policy page after registration - regardless of email-verification setting.
+            $policymanager = new \core_privacy\local\sitepolicy\manager();
+            if ($policymanager->is_defined()) {
+                $DB->set_field('user', 'policyagreed', 1, ['id' => $user->id]);
+            }
 
-        user_add_password_history($user->id, $plainpassword);
+            user_add_password_history($user->id, $plainpassword);
 
-        // Save any custom profile field information.
-        profile_save_data($user);
+            // Save any custom profile field information.
+            profile_save_data($user);
 
-        // Save referral source survey response.
-        if (!empty($user->referral_source)) {
-            $record = new stdClass();
-            $record->userid = $user->id;
-            $record->referral_source = $user->referral_source;
-            $record->referral_other = $user->referral_other ?? null;
-            $record->timecreated = time();
-            $DB->insert_record('auth_emailfirst_survey', $record);
+            // A choice deleted after the form was validated must not leave an orphaned response.
+            if ($referrallock && \auth_emailfirst\local\referral_options::has_choice($source)) {
+                $record = new stdClass();
+                $record->userid = $user->id;
+                $record->referral_source = $source;
+                $record->referral_other = $user->referral_other ?? null;
+                $record->timecreated = time();
+                $DB->insert_record('auth_emailfirst_survey', $record);
+            }
+        } finally {
+            if ($referrallock) {
+                $referrallock->release();
+            }
         }
 
         // Trigger event.

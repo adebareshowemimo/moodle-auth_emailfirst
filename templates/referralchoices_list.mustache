@@ -1,0 +1,126 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template auth_emailfirst/referralchoices_list
+
+    Signup and removed referral choices, updated in place.
+
+    @copyright  2026 Course Commerce Pro
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {
+        "actionurl": "/auth/emailfirst/referralchoices.php",
+        "sesskey": "example",
+        "active": [{"key": "other", "label": "Other", "protected": true}],
+        "removed": [{"key": "podcast", "label": "Podcast"}],
+        "hasremoved": true
+    }
+}}
+{{! Action icon paths from Bootstrap Icons, copyright 2019-2024 The Bootstrap Authors (MIT). See BOOTSTRAP-ICONS-LICENSE.txt. }}
+<h2 class="h5">{{#str}} referralchoices_active, auth_emailfirst {{/str}}</h2>
+{{^active}}
+    <p>{{#str}} referralchoices_empty, auth_emailfirst {{/str}}</p>
+{{/active}}
+<ol class="list-unstyled list-group mb-4">
+    {{#active}}
+        <li class="list-group-item auth-emailfirst-referral-item">
+            {{#protected}}
+                <div class="auth-emailfirst-referral-row align-items-center">
+                    <div class="auth-emailfirst-referral-label">
+                        <strong>{{label}}</strong>
+                        <small class="form-text text-muted">{{#str}} referralchoices_other, auth_emailfirst {{/str}}</small>
+                    </div>
+                    <span class="badge badge-secondary bg-secondary text-white">{{#str}} referralchoices_protected, auth_emailfirst {{/str}}</span>
+                </div>
+            {{/protected}}
+            {{^protected}}
+            <form action="{{actionurl}}" method="post" class="auth-emailfirst-referral-row" aria-label="{{editlabel}}"
+                data-referral-form="edit" data-choice-key="{{key}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="choicekey" value="{{key}}">
+                <div class="auth-emailfirst-referral-label">
+                    <label for="auth-emailfirst-choice-{{key}}" class="sr-only visually-hidden">{{editlabel}}</label>
+                    <input id="auth-emailfirst-choice-{{key}}" name="choicelabel" class="form-control" type="text"
+                        value="{{label}}" required>
+                </div>
+                <div class="auth-emailfirst-referral-actions">
+                    <button type="submit" name="action" value="edit" class="btn btn-outline-primary auth-emailfirst-referral-action"
+                        title="{{#str}} save {{/str}}" aria-label="{{#str}} save {{/str}}">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+                            <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0"/>
+                        </svg>
+                    </button>
+                    <button type="submit" name="action" value="up" class="btn btn-outline-secondary auth-emailfirst-referral-action"
+                        title="{{#str}} moveup {{/str}}" aria-label="{{#str}} moveup {{/str}}"
+                        formnovalidate {{^canmoveup}}disabled{{/canmoveup}}>
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+                            <path fill-rule="evenodd" d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"/>
+                        </svg>
+                    </button>
+                    <button type="submit" name="action" value="down" class="btn btn-outline-secondary auth-emailfirst-referral-action"
+                        title="{{#str}} movedown {{/str}}" aria-label="{{#str}} movedown {{/str}}"
+                        formnovalidate {{^canmovedown}}disabled{{/canmovedown}}>
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+                            <path fill-rule="evenodd" d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"/>
+                        </svg>
+                    </button>
+                    <button type="submit" name="action" value="remove" class="btn btn-outline-danger auth-emailfirst-referral-action"
+                        title="{{#str}} remove {{/str}}" aria-label="{{#str}} remove {{/str}}" formnovalidate>
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+                            <path d="M6.5 1h3a.5.5 0 0 1 .5.5v1H6v-1a.5.5 0 0 1 .5-.5M11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3A1.5 1.5 0 0 0 5 1.5v1H1.5a.5.5 0 0 0 0 1h.538l.853 10.66A2 2 0 0 0 4.885 16h6.23a2 2 0 0 0 1.994-1.84l.853-10.66h.538a.5.5 0 0 0 0-1zm1.958 1-.846 10.58a1 1 0 0 1-.997.92h-6.23a1 1 0 0 1-.997-.92L3.042 3.5zm-7.487 1a.5.5 0 0 1 .528.47l.5 8.5a.5.5 0 0 1-.998.06L5 5.03a.5.5 0 0 1 .47-.53Zm5.058 0a.5.5 0 0 1 .47.53l-.5 8.5a.5.5 0 1 1-.998-.06l.5-8.5a.5.5 0 0 1 .528-.47M8 4.5a.5.5 0 0 1 .5.5v8.5a.5.5 0 0 1-1 0V5a.5.5 0 0 1 .5-.5"/>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+            {{/protected}}
+        </li>
+    {{/active}}
+</ol>
+
+{{#hasremoved}}
+    <h2 class="h5">{{#str}} referralchoices_removed, auth_emailfirst {{/str}}</h2>
+    <p class="small text-muted">{{#str}} referralchoices_removedhelp, auth_emailfirst {{/str}}</p>
+    <ul class="list-unstyled list-group">
+        {{#removed}}
+            <li class="list-group-item auth-emailfirst-referral-item">
+                <form action="{{actionurl}}" method="post" class="auth-emailfirst-referral-row align-items-center"
+                    aria-label="{{label}}" data-referral-form="restore" data-choice-key="{{key}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="choicekey" value="{{key}}">
+                    <span class="auth-emailfirst-referral-label">{{label}}</span>
+                    <button type="submit" name="action" value="restore" class="btn btn-outline-secondary auth-emailfirst-referral-action"
+                        title="{{#str}} restore {{/str}}" aria-label="{{#str}} restore {{/str}}">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+                            <path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2z"/>
+                            <path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466"/>
+                        </svg>
+                    </button>
+                    {{^protected}}
+                        <details class="auth-emailfirst-referral-delete">
+                            <summary class="btn btn-sm btn-outline-danger">{{#str}} referralchoices_delete, auth_emailfirst {{/str}}</summary>
+                            <p class="small mt-2 mb-1">{{#str}} referralchoices_deleteconfirm, auth_emailfirst {{/str}}</p>
+                            <button type="submit" name="action" value="delete" class="btn btn-sm btn-danger">
+                                {{#str}} referralchoices_delete, auth_emailfirst {{/str}}
+                            </button>
+                        </details>
+                    {{/protected}}
+                </form>
+            </li>
+        {{/removed}}
+    </ul>
+{{/hasremoved}}
